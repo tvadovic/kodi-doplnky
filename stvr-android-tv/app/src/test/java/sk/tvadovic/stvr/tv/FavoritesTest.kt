@@ -7,9 +7,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import sk.tvadovic.stvr.core.Show
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35]) // SDK 36 v Robolectricu potrebuje Javu 21, CI beží na JDK 17
 class FavoritesTest {
 
     private val duel = Show("14126", "630608", "Duel", "https://x/duel.jpg", "Vedomostná súťaž")
