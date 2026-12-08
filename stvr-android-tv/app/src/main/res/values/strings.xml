@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">STVR archív</string>
+    <string name="live">Naživo</string>
+    <string name="genres">Žánre</string>
+    <string name="search">Hľadať</string>
+    <string name="search_hint">Názov relácie (aspoň 3 znaky)</string>
+    <string name="more">Ďalšie…</string>
+    <string name="loading">Načítava sa…</string>
+    <string name="retry">Skúsiť znova</string>
+    <string name="empty">Nič sa nenašlo</string>
+    <string name="error_geo">Obsah STVR je dostupný len zo Slovenska.</string>
+    <string name="error_not_available">Video nie je dostupné (mimo SR alebo vypršala licencia).</string>
+    <string name="error_generic">Chyba: %1$s</string>
+    <string name="off_air">Mimo vysielania</string>
+    <string name="available_until">Dostupné do %1$s</string>
+    <string name="genre">Žáner</string>
+    <string name="show_all">Zobraziť všetko</string>
+    <string name="older">Staršie epizódy</string>
+    <string name="subtitles">Titulky</string>
+    <string name="favorites">Obľúbené</string>
+    <string name="favorite_add">☆  Pridať do obľúbených</string>
+    <string name="favorite_remove">★  V obľúbených</string>
+    <string name="favorite_added">%1$s: pridané do obľúbených</string>
+    <string name="favorite_removed">%1$s: odobrané z obľúbených</string>
+    <string name="favorites_hint">Dlhým stlačením OK na relácii ju pridáte do obľúbených.</string>
+    <string name="disclaimer">Neoficiálna aplikácia, nie je spojená so STVR.</string>
+</resources>
