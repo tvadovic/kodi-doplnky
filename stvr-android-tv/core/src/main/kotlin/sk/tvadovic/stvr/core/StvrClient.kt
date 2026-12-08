@@ -155,6 +155,18 @@ class StvrClient(
         return Page(shows, hasMore)
     }
 
+    /**
+     * Úvodná stránka archívu: „Odporúčame“ a ukážky po žánroch (5 relácií na žáner).
+     * Skupiny bez relácií s archívom (napr. „Hero“ s odkazmi na /televizia/program) vynechá.
+     */
+    fun home(): List<ShowGroup> {
+        val page = fetch(StvrParsers.ARCHIVE_PATH, ttl = TTL_SECTION)
+        val byTitle = StvrParsers.parseSection(page, "").children.associate { it.title to it.path }
+        return StvrParsers.parseGroups(page)
+            .filter { it.shows.isNotEmpty() }
+            .map { g -> if (g.path == null) g.copy(path = byTitle[g.title]) else g }
+    }
+
     /** Koreň archívu s filtrom (písmeno, kanál, dátum…) → skupiny po žánroch. */
     fun filteredGroups(filters: Map<String, String>): List<ShowGroup> {
         val base = section("").baseParams

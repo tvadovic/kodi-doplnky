@@ -14,5 +14,9 @@
     <string name="error_generic">Chyba: %1$s</string>
     <string name="off_air">Mimo vysielania</string>
     <string name="available_until">Dostupné do %1$s</string>
+    <string name="genre">Žáner</string>
+    <string name="show_all">Zobraziť všetko</string>
+    <string name="older">Staršie epizódy</string>
+    <string name="subtitles">Titulky</string>
     <string name="disclaimer">Neoficiálna aplikácia, nie je spojená so STVR.</string>
 </resources>

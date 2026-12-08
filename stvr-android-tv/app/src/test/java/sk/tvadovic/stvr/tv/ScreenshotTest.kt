@@ -1,0 +1,124 @@
+package sk.tvadovic.stvr.tv
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.BrushPainter
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.requestFocus
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import kotlinx.serialization.json.Json
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import sk.tvadovic.stvr.core.Page
+import sk.tvadovic.stvr.core.StvrClient
+import sk.tvadovic.stvr.core.StvrParsers
+import sk.tvadovic.stvr.tv.ui.GenreContent
+import sk.tvadovic.stvr.tv.ui.HomeContent
+import sk.tvadovic.stvr.tv.ui.LiveChannel
+import sk.tvadovic.stvr.tv.ui.Load
+import sk.tvadovic.stvr.tv.ui.LocalFakeImages
+import sk.tvadovic.stvr.tv.ui.PagedList
+import sk.tvadovic.stvr.tv.ui.SearchContent
+import sk.tvadovic.stvr.tv.ui.ShowContent
+import sk.tvadovic.stvr.tv.ui.StvrTheme
+import java.io.File
+
+/**
+ * Snímky obrazoviek na televízore 1080p (xhdpi = 960×540 dp) s uloženými odpoveďami STVR.
+ * Obrázky z internetu nahrádzajú farebné prechody (testy nemajú sieť).
+ * Spustenie: `./gradlew :app:recordRoborazziDebug`, výsledok v `app/build/outputs/roborazzi/`.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w960dp-h540dp-land-television-xhdpi")
+class ScreenshotTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val fixtures = File(System.getProperty("stvr.fixtures") ?: "../../tests/fixtures")
+    private fun fixture(name: String) = File(fixtures, name).readText()
+    private fun json(name: String) = Json.parseToJsonElement(fixture(name))
+
+    private val palette = listOf(
+        Color(0xFF6D597A), Color(0xFF355070), Color(0xFFB56576), Color(0xFFE56B6F),
+        Color(0xFF2A9D8F), Color(0xFF264653), Color(0xFFE9C46A), Color(0xFF457B9D),
+    )
+
+    private fun fakeImage(url: String): BrushPainter {
+        val h = url.hashCode()
+        val a = palette[Math.floorMod(h, palette.size)]
+        val b = palette[Math.floorMod(h / 7, palette.size)]
+        return BrushPainter(Brush.linearGradient(listOf(a, b, Color(0xFF1B1E26))))
+    }
+
+    /** Vykreslí obrazovku, vyberie [focus]-tú klikateľnú položku (ako ovládač) a uloží PNG. */
+    private fun snap(name: String, focus: Int? = null, content: @Composable () -> Unit) {
+        compose.setContent {
+            CompositionLocalProvider(LocalFakeImages provides ::fakeImage) {
+                StvrTheme(content)
+            }
+        }
+        compose.waitForIdle()
+        if (focus != null) compose.onAllNodes(hasClickAction())[focus].requestFocus()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
+
+    private fun <T> paged(items: List<T>, hasMore: Boolean, key: (T) -> String) =
+        PagedList(key) { Page(emptyList<T>(), false) }.apply {
+            this.items += items
+            this.hasMore.value = hasMore
+        }
+
+    @Test
+    fun home() {
+        val onAir = StvrParsers.parseLive(json("live5f.json"))
+        val offAir = StvrParsers.parseLive(json("live5f_offline.json"))
+        val programs = mapOf(
+            "1" to onAir,
+            "2" to onAir.copy(title = "Poirot", start = "12:10", stop = "13:50", image = "https://x/2.jpg"),
+            "3" to onAir.copy(title = "Správy STVR", start = "13:00", stop = "13:30", image = "https://x/3.jpg"),
+            "15" to onAir.copy(title = "Góly – body – sekundy", start = "12:45", stop = "13:15", image = "https://x/15.jpg"),
+        )
+        val live = StvrClient.LIVE_CHANNELS.map { (c, name) -> LiveChannel(c, name, programs[c] ?: offAir) }
+        val root = fixture("archive_root.html")
+        val genres = StvrParsers.parseSection(root, "").children
+        val byTitle = genres.associate { it.title to it.path }
+        val groups = StvrParsers.parseGroups(root).filter { it.shows.isNotEmpty() }
+            .map { if (it.path == null) it.copy(path = byTitle[it.title]) else it }
+        snap("home") {
+            HomeContent(live, Load.Ok(groups), genres, { _, _ -> }, {}, { _, _ -> }, {}, {})
+        }
+    }
+
+    @Test
+    fun genre() {
+        val page = fixture("genre_zabava.html")
+        val shows = paged(StvrParsers.parseShowItems(page), hasMore = true) { it.id }
+        val subgenres = StvrParsers.parseSection(page, "zabava").children
+        snap("genre", focus = 10) { GenreContent("Zábava", subgenres, shows, { _, _ -> }, {}, {}) }
+    }
+
+    @Test
+    fun show() {
+        val episodes = StvrParsers.parseEpisodes(json("episodes_month.json")).first
+        snap("show", focus = 1) { ShowContent("Duel", "", paged(episodes, hasMore = true) { it.id }, {}, {}) }
+    }
+
+    @Test
+    fun search() {
+        val shows = StvrParsers.parseSearch(json("search_full.json")).shows
+        snap("search", focus = 3) { SearchContent("duel", {}, {}, paged(shows, hasMore = true) { it.id }, {}, {}) }
+    }
+}

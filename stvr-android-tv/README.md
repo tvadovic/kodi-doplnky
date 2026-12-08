@@ -11,10 +11,16 @@ ešte chýbajú (pozri [Čo chýba](#čo-chýba)).
 
 ## Čo vie
 
-* **Naživo**: 7 kanálov s práve vysielaným programom. Prehráva sa master do 1080p (`stvN.smil`),
-  ak na serveri nefunguje, tak master z webu (do 480p). Rovnako ako v doplnku.
+Vzhľad v štýle domovskej obrazovky Google TV: hore veľký náhľad práve vybranej položky
+(obrázok, názov, čas vysielania, popis), pod ním riadky kariet.
+
+* **Domov**: Naživo, Odporúčame a ukážky z každého žánru (ako úvod archívu na webe),
+  na konci dlaždice všetkých žánrov
+* **Naživo**: 7 kanálov s práve vysielaným programom a jeho priebehom. Prehráva sa master do 1080p
+  (`stvN.smil`), ak na serveri nefunguje, tak master z webu (do 480p). Rovnako ako v doplnku.
 * **Žánre** a podžánre, relácie v mriežke so stránkovaním (*Ďalšie…*)
-* **Relácia**: epizódy (najnovšie hore) s dátumom, popisom, obrázkom a dátumom „dostupné do“
+* **Relácia**: epizódy (najnovšie hore) v mriežke, pri vybranej epizóde dátum, popis, HD, titulky
+  a dátum „dostupné do“
 * **Hľadať** relácie s archívom
 * **Prehrávač** Media3/ExoPlayer: HLS s adaptívnou kvalitou, slovenské titulky (WebVTT, zapínajú sa
   tlačidlom CC), pamätá si pozíciu rozpozeranej epizódy
@@ -42,8 +48,10 @@ stvr-android-tv/
 │   └── Models.kt      dátové triedy a výnimky
 └── app/    aplikácia pre Android TV (Compose for TV, Media3 ExoPlayer, Coil)
     ├── MainActivity.kt          navigácia
-    ├── ui/                      obrazovky Domov, Žáner, Relácia, Hľadať
-    └── player/PlayerActivity.kt prehrávač
+    ├── ui/Theme.kt, Components.kt  farby, karty, náhľad, pozadie
+    ├── ui/*Screen.kt            obrazovky Domov, Žáner, Relácia, Hľadať
+    ├── player/PlayerActivity.kt prehrávač
+    └── src/test/…/ScreenshotTest.kt  snímky obrazoviek
 ```
 
 `core` je priamy prepis `api.py` a jeho testy (`core/src/test`) používajú tie isté uložené
@@ -60,15 +68,20 @@ cd stvr-android-tv
 ./gradlew :core:test          # testy parserov (stačí JDK, Android SDK netreba)
 ./gradlew assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew assembleRelease     # app/build/outputs/apk/release/app-release.apk
+./gradlew :app:recordRoborazziDebug   # snímky obrazoviek do app/build/outputs/roborazzi/
 ```
+
+Snímky obrazoviek (Roborazzi + Robolectric, televízor 1080p) sa kreslia z uložených odpovedí
+STVR v `../tests/fixtures`, obrázky z internetu v nich nahrádzajú farebné prechody.
+Hodia sa na kontrolu vzhľadu bez televízora a emulátora.
 
 Bez Android Studia treba povedať Gradlu, kde je SDK: `ANDROID_HOME=/cesta/k/sdk` alebo súbor
 `local.properties` s riadkom `sdk.dir=/cesta/k/sdk`.
 
 Release sa zatiaľ podpisuje ladiacim kľúčom, takže je určený len na inštaláciu bokom (sideload).
 
-Hotový APK zostaví aj GitHub Actions (workflow *Android TV*) pri každej zmene v tomto priečinku.
-Stiahne sa z behu workflowu v časti *Artifacts*.
+Hotový APK a snímky obrazoviek zostaví aj GitHub Actions (workflow *Android TV*) pri každej
+zmene v tomto priečinku. Stiahnu sa z behu workflowu v časti *Artifacts*.
 
 ## Inštalácia na televízor
 

@@ -1,7 +1,7 @@
 name: Android TV
 
-# Testy modulu core a zostavenie APK aplikácie stvr-android-tv.
-# APK sa dá stiahnuť z behu workflowu (Artifacts).
+# Testy modulu core, zostavenie APK aplikácie stvr-android-tv a snímky obrazoviek.
+# APK a snímky sa dajú stiahnuť z behu workflowu (Artifacts).
 on:
   push:
     branches: [main]
@@ -29,7 +29,11 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :core:test assembleDebug assembleRelease lintDebug --console=plain
+      - run: ./gradlew :core:test assembleDebug assembleRelease lintDebug :app:recordRoborazziDebug --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stvr-android-tv-screenshots
+          path: stvr-android-tv/app/build/outputs/roborazzi/*.png
       - uses: actions/upload-artifact@v4
         with:
           name: stvr-android-tv-apk

@@ -12,20 +12,23 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import sk.tvadovic.stvr.core.Page
@@ -51,39 +54,78 @@ class SearchViewModel : ViewModel() {
     }
 }
 
-/** Hľadanie relácií s archívom (rovnaké ako Hľadať v doplnku). */
 @Composable
-fun SearchScreen(onShow: (id: String, title: String) -> Unit, vm: SearchViewModel = viewModel()) {
+fun SearchScreen(onShow: (Show) -> Unit, vm: SearchViewModel = viewModel()) {
     var query by rememberSaveable { mutableStateOf("") }
-    val results = vm.results
-    val header: @Composable () -> Unit = {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(
-                Modifier
-                    .width(480.dp)
-                    .background(Color(0xFF2A2A2A), RoundedCornerShape(8.dp))
-                    .border(1.dp, Color.Gray, RoundedCornerShape(8.dp))
-                    .padding(12.dp),
-            ) {
-                if (query.isEmpty()) Text(stringResource(R.string.search_hint), color = Color.Gray)
-                BasicTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
-                    cursorBrush = SolidColor(Color.White),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { vm.search(query) }),
-                )
-            }
-            Button(onClick = { vm.search(query) }) { Text(stringResource(R.string.search)) }
-        }
-    }
-    ShowGrid(
-        title = stringResource(R.string.search),
-        list = results,
+    SearchContent(
+        query = query,
+        onQuery = { query = it },
+        onSearch = { vm.search(query) },
+        results = vm.results,
         onShow = onShow,
-        onMore = { results?.loadNext(vm) },
-        header = header,
+        onMore = { vm.results?.loadNext(vm) },
     )
+}
+
+/** Hľadanie: pole na text, náhľad vybraného výsledku a mriežka relácií. */
+@Composable
+fun SearchContent(
+    query: String,
+    onQuery: (String) -> Unit,
+    onSearch: () -> Unit,
+    results: PagedList<Show>?,
+    onShow: (Show) -> Unit,
+    onMore: () -> Unit,
+) {
+    var focused by remember(results) { mutableStateOf<Show?>(null) }
+    val show = focused
+    val hero = if (show != null) {
+        HeroInfo(label = stringResource(R.string.search), title = show.title, plot = show.plot, image = show.image)
+    } else {
+        HeroInfo(label = stringResource(R.string.app_name), title = stringResource(R.string.search))
+    }
+    val field = remember { FocusRequester() }
+    var fieldFocused by remember { mutableStateOf(false) }
+    GridScreen(
+        hero = hero,
+        heroHeight = 120.dp,
+        header = {
+            Row(
+                Modifier.padding(start = ScreenPadding, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                val shape = RoundedCornerShape(50)
+                Box(
+                    Modifier
+                        .width(460.dp)
+                        .background(StvrColors.SurfaceVariant, shape)
+                        .border(2.dp, if (fieldFocused) StvrColors.Focus else StvrColors.SurfaceVariant, shape)
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                ) {
+                    if (query.isEmpty()) {
+                        Text(
+                            "⌕  " + stringResource(R.string.search_hint),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = StvrColors.TextMuted,
+                        )
+                    }
+                    BasicTextField(
+                        value = query,
+                        onValueChange = onQuery,
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = StvrColors.TextPrimary),
+                        cursorBrush = SolidColor(StvrColors.Primary),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                        modifier = Modifier.focusRequester(field).onFocusChanged { fieldFocused = it.isFocused },
+                    )
+                }
+                Chip(stringResource(R.string.search), onSearch)
+            }
+        },
+    ) {
+        if (results != null) showItems(results, onShow, onFocus = { focused = it }, onMore = onMore)
+    }
+    LaunchedEffect(Unit) { if (results == null) runCatching { field.requestFocus() } }
 }

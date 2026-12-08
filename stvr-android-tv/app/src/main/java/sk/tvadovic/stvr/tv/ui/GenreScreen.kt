@@ -1,25 +1,34 @@
 package sk.tvadovic.stvr.tv.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.tv.material3.Text
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import sk.tvadovic.stvr.core.SectionLink
@@ -40,62 +49,120 @@ class GenreViewModel(private val path: String) : ViewModel() {
     }
 }
 
-/** Relácie žánru alebo podžánru v mriežke, hore riadok podžánrov. */
 @Composable
 fun GenreScreen(
     path: String,
     title: String,
     onGenre: (path: String, title: String) -> Unit,
-    onShow: (id: String, title: String) -> Unit,
+    onShow: (Show) -> Unit,
     vm: GenreViewModel = viewModel(key = "genre:$path") { GenreViewModel(path) },
 ) {
-    ShowGrid(
-        title = title,
-        list = vm.shows,
-        onShow = onShow,
-        onMore = { vm.shows.loadNext(vm) },
+    GenreContent(title, vm.subgenres, vm.shows, onGenre, onShow, onMore = { vm.shows.loadNext(vm) })
+}
+
+/** Žáner: náhľad vybranej relácie, podžánre a mriežka relácií. */
+@Composable
+fun GenreContent(
+    title: String,
+    subgenres: List<SectionLink>,
+    shows: PagedList<Show>,
+    onGenre: (path: String, title: String) -> Unit,
+    onShow: (Show) -> Unit,
+    onMore: () -> Unit,
+) {
+    val genreLabel = stringResource(R.string.genre)
+    var focused by remember { mutableStateOf<Show?>(null) }
+    val first = rememberInitialFocus(shows.items.isNotEmpty())
+    val show = focused
+    val hero = if (show != null) {
+        HeroInfo(label = title, title = show.title, plot = show.plot, image = show.image)
+    } else {
+        HeroInfo(label = genreLabel, title = title, image = shows.items.firstOrNull()?.image.orEmpty())
+    }
+    GridScreen(
+        hero = hero,
         header = {
-            if (vm.subgenres.isNotEmpty()) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(vm.subgenres, key = { it.path }) { sub ->
-                        GenreChip(sub.title) { onGenre(sub.path, sub.title) }
-                    }
+            if (subgenres.isNotEmpty()) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(subgenres, key = { it.path }) { sub -> Chip(sub.title) { onGenre(sub.path, sub.title) } }
                 }
             }
         },
-    )
+    ) {
+        showItems(shows, onShow, onFocus = { focused = it }, onMore = onMore, firstItem = first)
+    }
 }
 
-/** Mriežka relácií so stránkovaním; použitá v žánri aj vo výsledkoch hľadania. */
+/**
+ * Spoločné rozloženie obrazoviek so mriežkou: pozadie a náhľad hore (pevne),
+ * pod nimi voliteľná hlavička a posúvateľná mriežka so 4 stĺpcami.
+ */
 @Composable
-fun ShowGrid(
-    title: String,
-    list: PagedList<Show>?,
-    onShow: (id: String, title: String) -> Unit,
-    onMore: () -> Unit,
+fun GridScreen(
+    hero: HeroInfo,
+    heroHeight: Dp = 120.dp,
     header: @Composable () -> Unit = {},
+    content: LazyGridScope.() -> Unit,
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(240.dp),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(48.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            if (title.isNotEmpty()) ScreenTitle(title)
+    Box(Modifier.fillMaxSize()) {
+        Backdrop(hero.image)
+        Column(Modifier.fillMaxSize().padding(top = 28.dp)) {
+            HeroText(hero, height = heroHeight, titleLines = 1, plotLines = if (heroHeight < 150.dp) 2 else 3)
+            Box(Modifier.height(8.dp))
+            header()
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(4),
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, top = 12.dp, bottom = 48.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                content = content,
+            )
         }
-        item(span = { GridItemSpan(maxLineSpan) }) { header() }
-        if (list == null) return@LazyVerticalGrid   // ešte sa nehľadalo
-        items(list.items, key = { it.id }) { show ->
-            PosterCard(title = show.title, image = show.image, onClick = { onShow(show.id, show.title) })
+    }
+}
+
+/** Relácie v mriežke + karta „Ďalšie“, načítavanie, chyba alebo „nič sa nenašlo“. */
+fun LazyGridScope.showItems(
+    list: PagedList<Show>,
+    onShow: (Show) -> Unit,
+    onFocus: (Show) -> Unit,
+    onMore: () -> Unit,
+    firstItem: FocusRequester? = null,
+) {
+    items(list.items, key = { it.id }) { show ->
+        ShowCard(
+            title = show.title,
+            image = show.image,
+            onClick = { onShow(show) },
+            onFocus = { onFocus(show) },
+            width = Dp.Unspecified,
+            modifier = if (show == list.items.first() && firstItem != null) {
+                Modifier.focusRequester(firstItem)
+            } else Modifier,
+        )
+    }
+    pagingFooter(list, onMore)
+}
+
+/** Koniec stránkovanej mriežky: „Ďalšie“, načítavanie, chyba alebo prázdny zoznam. */
+fun LazyGridScope.pagingFooter(list: PagedList<*>, onMore: () -> Unit, moreText: Int = R.string.more) {
+    val error = list.error.value
+    when {
+        error != null -> item(span = { GridItemSpan(maxLineSpan) }) { ErrorBox(error, onRetry = onMore) }
+        list.hasMore.value -> item(key = "more") {
+            MoreCard(
+                stringResource(if (list.loading.value) R.string.loading else moreText),
+                onClick = { if (!list.loading.value) onMore() },
+                width = Dp.Unspecified,
+            )
         }
-        val error = list.error.value
-        when {
-            error != null -> item(span = { GridItemSpan(maxLineSpan) }) { ErrorBox(error, onRetry = onMore) }
-            list.hasMore.value -> item { MoreCard(loading = list.loading.value, onClick = onMore) }
-            list.loading.value -> item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.loading)) }
-            list.items.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.empty)) }
+        list.loading.value -> item(span = { GridItemSpan(maxLineSpan) }) { LoadingText(start = 0.dp) }
+        list.items.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) {
+            MessageText(stringResource(R.string.empty), start = 0.dp)
         }
     }
 }

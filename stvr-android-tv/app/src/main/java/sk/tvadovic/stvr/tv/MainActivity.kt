@@ -9,6 +9,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import sk.tvadovic.stvr.core.Show
 import sk.tvadovic.stvr.tv.player.PlayerActivity
 import sk.tvadovic.stvr.tv.ui.GenreScreen
 import sk.tvadovic.stvr.tv.ui.HomeScreen
@@ -23,8 +24,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             StvrTheme {
                 val nav = rememberNavController()
-                val openShow = { id: String, title: String ->
-                    nav.navigate("show/$id?title=${Uri.encode(title)}")
+                val openShow = { show: Show ->
+                    nav.navigate("show/${show.id}?title=${Uri.encode(show.title)}&image=${Uri.encode(show.image)}")
                 }
                 val openGenre = { path: String, title: String ->
                     nav.navigate("genre?path=${Uri.encode(path)}&title=${Uri.encode(title)}")
@@ -33,6 +34,7 @@ class MainActivity : ComponentActivity() {
                     composable("home") {
                         HomeScreen(
                             onLive = { channel, name -> startActivity(PlayerActivity.live(this@MainActivity, channel, name)) },
+                            onShow = openShow,
                             onGenre = openGenre,
                             onSearch = { nav.navigate("search") },
                         )
@@ -52,15 +54,17 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     composable(
-                        "show/{id}?title={title}",
+                        "show/{id}?title={title}&image={image}",
                         arguments = listOf(
                             navArgument("id") { type = NavType.StringType },
                             navArgument("title") { type = NavType.StringType; defaultValue = "" },
+                            navArgument("image") { type = NavType.StringType; defaultValue = "" },
                         ),
                     ) { entry ->
                         ShowScreen(
                             showId = entry.arguments?.getString("id").orEmpty(),
                             title = entry.arguments?.getString("title").orEmpty(),
+                            image = entry.arguments?.getString("image").orEmpty(),
                             onEpisode = { episode ->
                                 startActivity(PlayerActivity.archive(this@MainActivity, episode.id, episode.name))
                             },

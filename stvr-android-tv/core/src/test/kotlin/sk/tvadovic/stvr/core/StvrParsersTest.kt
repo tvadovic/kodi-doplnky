@@ -79,6 +79,14 @@ class StvrParsersTest {
         assertTrue(groups.flatMap { it.shows }.none { it.title == "Zobraziť viac" })
     }
 
+    @Test fun groupsFromArchiveRoot() {
+        val groups = StvrParsers.parseGroups(fixture("archive_root.html")).filter { it.shows.isNotEmpty() }
+        assertEquals("Odporúčame", groups[0].title)
+        assertEquals(5, groups[0].shows.size)
+        assertEquals("filmy", groups.first { it.title == "Filmy" }.path)
+        assertTrue(groups.none { it.title == "Hero" })
+    }
+
     @Test fun groupsFromDateFilter() {
         val groups = StvrParsers.parseGroups(fixture("chunk_root_date.html"))
         assertTrue(groups.isNotEmpty() && groups.all { it.title.isNotEmpty() })
