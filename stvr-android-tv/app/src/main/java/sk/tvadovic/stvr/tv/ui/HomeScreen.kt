@@ -35,9 +35,12 @@ import sk.tvadovic.stvr.core.Show
 import sk.tvadovic.stvr.core.ShowGroup
 import sk.tvadovic.stvr.core.Stream
 import sk.tvadovic.stvr.core.StvrClient
+import sk.tvadovic.stvr.tv.ContinueWatching
 import sk.tvadovic.stvr.tv.Favorites
 import sk.tvadovic.stvr.tv.R
+import sk.tvadovic.stvr.tv.SavedEpisode
 import sk.tvadovic.stvr.tv.Stvr
+import sk.tvadovic.stvr.tv.WatchLater
 import java.util.Calendar
 
 /** Živý kanál a jeho práve vysielaný program (null = ešte nenačítané alebo chyba). */
@@ -82,6 +85,7 @@ fun HomeScreen(
     onShow: (Show) -> Unit,
     onGenre: (path: String, title: String) -> Unit,
     onSearch: () -> Unit,
+    onEpisode: (SavedEpisode) -> Unit,
     vm: HomeViewModel = viewModel(),
 ) {
     HomeContent(
@@ -95,10 +99,18 @@ fun HomeScreen(
         onRetry = vm::refresh,
         favorites = Favorites.shows,
         onToggleFavorite = rememberFavoriteToggle(),
+        continueWatching = ContinueWatching.items,
+        watchLater = WatchLater.items,
+        onEpisode = onEpisode,
+        onRemoveContinue = rememberContinueRemove(),
+        onToggleWatchLater = rememberWatchLaterToggle(),
     )
 }
 
-/** Domov: náhľad vybranej položky hore, pod ním riadky Naživo, Odporúčame, žánre. */
+/**
+ * Domov: náhľad vybranej položky hore, pod ním riadky Pokračovať v pozeraní, Naživo,
+ * Pozrieť neskôr, Obľúbené, Odporúčame a žánre.
+ */
 @Composable
 fun HomeContent(
     live: List<LiveChannel>,
@@ -111,6 +123,11 @@ fun HomeContent(
     onRetry: () -> Unit,
     favorites: List<Show> = emptyList(),
     onToggleFavorite: (Show) -> Unit = {},
+    continueWatching: List<SavedEpisode> = emptyList(),
+    watchLater: List<SavedEpisode> = emptyList(),
+    onEpisode: (SavedEpisode) -> Unit = {},
+    onRemoveContinue: (SavedEpisode) -> Unit = {},
+    onToggleWatchLater: (SavedEpisode) -> Unit = {},
 ) {
     val favoriteIds = favorites.mapTo(HashSet()) { it.id }
     val favoritesLabel = stringResource(R.string.favorites)
@@ -119,6 +136,22 @@ fun HomeContent(
     val genreLabel = stringResource(R.string.genre)
     val showAll = stringResource(R.string.show_all)
     val genresLabel = stringResource(R.string.genres)
+    val continueLabel = stringResource(R.string.continue_watching)
+    val laterLabel = stringResource(R.string.watch_later)
+    val remainingFormat = stringResource(R.string.remaining)
+    val episodeHero = { label: String, ep: SavedEpisode ->
+        HeroInfo(
+            label = label,
+            title = ep.showTitle.ifEmpty { ep.title },
+            meta = listOfNotNull(
+                ep.title.takeIf { it.isNotEmpty() && it != ep.showTitle },
+                formatDate(ep.date).takeIf { it.isNotEmpty() },
+                ep.remainingMinutes?.takeIf { ep.positionMs > 0 }?.let { String.format(remainingFormat, it) },
+            ).joinToString("  ·  "),
+            plot = ep.plot,
+            image = ep.image,
+        )
+    }
     var focusedHero by remember { mutableStateOf<HeroInfo?>(null) }
     val hero = focusedHero ?: live.firstOrNull { it.program?.title?.isNotEmpty() == true }
         ?.let { liveHero(it, liveLabel, offAir) }
@@ -134,6 +167,19 @@ fun HomeContent(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(top = 12.dp, bottom = 400.dp),
             ) {
+                if (continueWatching.isNotEmpty()) {
+                    cardRow("continue", continueLabel) {
+                        items(continueWatching, key = { it.id }) { ep ->
+                            EpisodeCard(
+                                ep,
+                                onClick = { onEpisode(ep) },
+                                onFocus = { focusedHero = episodeHero(continueLabel, ep) },
+                                onLongClick = { onRemoveContinue(ep) },
+                                modifier = if (ep == continueWatching.first()) Modifier.focusRequester(firstCard) else Modifier,
+                            )
+                        }
+                    }
+                }
                 cardRow("live", liveLabel) {
                     items(live, key = { it.channel }) { ch ->
                         val p = ch.program
@@ -146,8 +192,24 @@ fun HomeContent(
                             progress = if (onAir) liveProgress(p!!.start, p.stop) else null,
                             onClick = { onLive(ch.channel, ch.name) },
                             onFocus = { focusedHero = liveHero(ch, liveLabel, offAir) },
-                            modifier = if (ch == live.first()) Modifier.focusRequester(firstCard) else Modifier,
+                            modifier = if (continueWatching.isEmpty() && ch == live.first()) {
+                                Modifier.focusRequester(firstCard)
+                            } else {
+                                Modifier
+                            },
                         )
+                    }
+                }
+                if (watchLater.isNotEmpty()) {
+                    cardRow("later", laterLabel) {
+                        items(watchLater, key = { it.id }) { ep ->
+                            EpisodeCard(
+                                ep,
+                                onClick = { onEpisode(ep) },
+                                onFocus = { focusedHero = episodeHero(laterLabel, ep) },
+                                onLongClick = { onToggleWatchLater(ep) },
+                            )
+                        }
                     }
                 }
                 if (favorites.isNotEmpty()) {

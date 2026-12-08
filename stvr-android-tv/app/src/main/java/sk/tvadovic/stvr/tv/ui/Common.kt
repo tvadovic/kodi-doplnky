@@ -28,6 +28,8 @@ import kotlinx.coroutines.withContext
 import sk.tvadovic.stvr.core.Page
 import sk.tvadovic.stvr.core.Show
 import sk.tvadovic.stvr.tv.Favorites
+import sk.tvadovic.stvr.tv.Library
+import sk.tvadovic.stvr.tv.SavedEpisode
 import sk.tvadovic.stvr.tv.R
 import sk.tvadovic.stvr.tv.Stvr
 
@@ -82,6 +84,38 @@ fun rememberFavoriteToggle(): (Show) -> Unit {
         }
     }
 }
+
+/** Pridá alebo odoberie epizódu z Pozrieť neskôr a ukáže krátku správu. */
+@Composable
+fun rememberWatchLaterToggle(): (SavedEpisode) -> Unit {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    return remember(context, resources) {
+        { episode: SavedEpisode ->
+            val added = Library.toggleWatchLater(context, episode)
+            val res = if (added) R.string.watch_later_added else R.string.watch_later_removed
+            Toast.makeText(context, resources.getString(res, episodeLabel(episode)), Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+/** Odstráni epizódu z Pokračovať v pozeraní a ukáže krátku správu. */
+@Composable
+fun rememberContinueRemove(): (SavedEpisode) -> Unit {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    return remember(context, resources) {
+        { episode: SavedEpisode ->
+            Library.removeFromContinue(context, episode.id)
+            val text = resources.getString(R.string.continue_removed, episodeLabel(episode))
+            Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+/** „Duel 17. 11. 2026“ do správ a náhľadu. */
+fun episodeLabel(episode: SavedEpisode): String =
+    listOf(episode.showTitle, formatDate(episode.date)).filter { it.isNotEmpty() }.joinToString(" ")
 
 @Composable
 fun LoadingText(modifier: Modifier = Modifier, start: Dp = ScreenPadding) {

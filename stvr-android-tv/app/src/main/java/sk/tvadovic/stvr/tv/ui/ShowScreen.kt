@@ -25,9 +25,13 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import sk.tvadovic.stvr.core.Episode
 import sk.tvadovic.stvr.core.Show
+import sk.tvadovic.stvr.tv.ContinueWatching
 import sk.tvadovic.stvr.tv.Favorites
 import sk.tvadovic.stvr.tv.R
+import sk.tvadovic.stvr.tv.SavedEpisode
 import sk.tvadovic.stvr.tv.Stvr
+import sk.tvadovic.stvr.tv.WatchLater
+import sk.tvadovic.stvr.tv.toSaved
 
 class ShowViewModel(showId: String) : ViewModel() {
     val episodes = PagedList<Episode>({ it.id }) { page -> Stvr.client.episodes(showId, page = page) }
@@ -42,17 +46,25 @@ fun ShowScreen(
     showId: String,
     title: String,
     image: String,
-    onEpisode: (Episode) -> Unit,
+    onEpisode: (SavedEpisode) -> Unit,
     vm: ShowViewModel = viewModel(key = "show:$showId") { ShowViewModel(showId) },
 ) {
     val toggle = rememberFavoriteToggle()
+    val toggleLater = rememberWatchLaterToggle()
+    // Uložená pozícia sa zachová, aby epizóda pokračovala tam, kde sa skončila.
+    val saved = { ep: Episode -> ContinueWatching[ep.id] ?: ep.toSaved(title, image) }
     ShowContent(
-        title, image, vm.episodes, onEpisode, onMore = { vm.episodes.loadNext(vm) },
+        title, image, vm.episodes,
+        onEpisode = { onEpisode(saved(it)) },
+        onMore = { vm.episodes.loadNext(vm) },
         favorite = showId in Favorites,
         onToggleFavorite = {
             val first = vm.episodes.items.firstOrNull()
             toggle(Show(showId, first?.id.orEmpty(), title, image.ifEmpty { first?.image.orEmpty() }))
         },
+        watchLaterIds = WatchLater.items.mapTo(HashSet()) { it.id },
+        progress = ContinueWatching.items.mapNotNull { e -> e.progress?.let { e.id to it } }.toMap(),
+        onToggleWatchLater = { toggleLater(it.toSaved(title, image)) },
     )
 }
 
@@ -66,6 +78,9 @@ fun ShowContent(
     onMore: () -> Unit,
     favorite: Boolean = false,
     onToggleFavorite: () -> Unit = {},
+    watchLaterIds: Set<String> = emptySet(),
+    progress: Map<String, Float> = emptyMap(),
+    onToggleWatchLater: (Episode) -> Unit = {},
 ) {
     var focused by remember { mutableStateOf<Episode?>(null) }
     val first = rememberInitialFocus(episodes.items.isNotEmpty())
@@ -90,6 +105,7 @@ fun ShowContent(
         )
     }
     val favoriteText = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add)
+    val laterBadge = stringResource(R.string.watch_later_badge)
     GridScreen(
         hero = hero,
         heroHeight = 150.dp,
@@ -101,7 +117,7 @@ fun ShowContent(
             ) {
                 Chip(favoriteText, onToggleFavorite)
                 Text(
-                    stringResource(R.string.favorites_hint),
+                    stringResource(R.string.episode_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = StvrColors.TextMuted,
                 )
@@ -114,6 +130,7 @@ fun ShowContent(
                 subtitle = episodeTitle(episode, title).takeIf { it != title }.orEmpty(),
                 onClick = { onEpisode(episode) },
                 onFocus = { focused = episode },
+                onLongClick = { onToggleWatchLater(episode) },
                 width = Dp.Unspecified,
                 cardModifier = if (episode == episodes.items.first()) Modifier.focusRequester(first) else Modifier,
             ) {
@@ -126,6 +143,12 @@ fun ShowContent(
                         if (episode.cc) Tag("CC")
                         if (episode.hd) Tag(hdLabel)
                     }
+                }
+                if (episode.id in watchLaterIds) {
+                    WatchLaterBadge(laterBadge, Modifier.align(Alignment.TopStart).padding(8.dp))
+                }
+                progress[episode.id]?.let {
+                    ProgressBar(it, StvrColors.Primary, Modifier.align(Alignment.BottomStart))
                 }
             }
         }
