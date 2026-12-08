@@ -23,6 +23,8 @@ import org.robolectric.annotation.GraphicsMode
 import sk.tvadovic.stvr.core.Page
 import sk.tvadovic.stvr.core.StvrClient
 import sk.tvadovic.stvr.core.StvrParsers
+import sk.tvadovic.stvr.tv.ui.BrowseContent
+import sk.tvadovic.stvr.tv.ui.CalendarContent
 import sk.tvadovic.stvr.tv.ui.GenreContent
 import sk.tvadovic.stvr.tv.ui.HomeContent
 import sk.tvadovic.stvr.tv.ui.LiveChannel
@@ -184,6 +186,35 @@ class ScreenshotTest {
                 "Duel", "", paged(episodes, hasMore = true) { it.id }, {}, {}, favorite = true,
                 watchLaterIds = setOf(episodes[1].id, episodes[4].id),
                 progress = mapOf(episodes[0].id to 0.35f, episodes[2].id to 0.8f),
+            )
+        }
+    }
+
+    /** A–Z s vybraným písmenom A (skupiny po žánroch z uloženej odpovede webu). */
+    @Test
+    fun letters() {
+        val root = fixture("archive_root.html")
+        val byTitle = StvrParsers.parseSection(root, "").children.associate { it.title to it.path }
+        val groups = StvrParsers.parseGroups(fixture("chunk_root_letter_a.html"))
+            .map { if (it.path == null) it.copy(path = byTitle[it.title]) else it }
+        snap("letters", focus = 0) {
+            BrowseContent("A–Z", StvrClient.LETTERS, "a", {}, Load.Ok(groups), {}, { _, _ -> }, {})
+        }
+    }
+
+    /** Kalendár: dni novembra 2026, vybraný 17. 11. a jeho epizódy. */
+    @Test
+    fun calendar() {
+        val days = StvrParsers.parseCalendar(json("calendar.json"))
+        // Epizóda bez obrázka (zástupná plocha s názvom) sa dá vybrať podľa textu.
+        val episodes = StvrParsers.parseEpisodes(json("episodes_day.json")).first
+            .mapIndexed { i, ep -> if (i == 2) ep.copy(image = "") else ep }
+        snap("calendar", focus = (hasClickAction() and hasText("Rýchlikom", substring = true)) to 0) {
+            CalendarContent(
+                month = "2026-11", days = Load.Ok(days), selected = "2026-11-17", episodes = Load.Ok(episodes),
+                onMonth = {}, onDay = {}, onRetry = {}, onEpisode = {},
+                watchLaterIds = setOf(episodes[3].id), progress = mapOf(episodes[1].id to 0.5f),
+                today = "2026-11-18",
             )
         }
     }

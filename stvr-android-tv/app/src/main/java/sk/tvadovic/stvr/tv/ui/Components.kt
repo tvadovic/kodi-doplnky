@@ -528,15 +528,31 @@ fun LazyListScope.cardRow(key: String, title: String, content: LazyListScope.() 
     }
 }
 
-/** Malé tlačidlo-štítok (podžánre). */
+/** Vodorovný rad štítkov ([Chip]) zarovnaný s obsahom, vybraný štítok ostane celý viditeľný. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun Chip(text: String, onClick: () -> Unit) {
+fun ChipRow(content: LazyListScope.() -> Unit) {
+    val px = with(LocalDensity.current) { (ScreenPadding - 8.dp).toPx() }
+    val spec = remember(px) { PaddedBringIntoViewSpec(px) }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            content = content,
+        )
+    }
+}
+
+/** Malé tlačidlo-štítok (podžánre, dni kalendára, písmená). [selected] ho zvýrazní modrou. */
+@Composable
+fun Chip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false) {
     androidx.tv.material3.Surface(
         onClick = onClick,
+        modifier = modifier,
         shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
         colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
-            containerColor = StvrColors.SurfaceVariant,
-            contentColor = StvrColors.TextPrimary,
+            containerColor = if (selected) StvrColors.Primary else StvrColors.SurfaceVariant,
+            contentColor = if (selected) Color.White else StvrColors.TextPrimary,
             focusedContainerColor = StvrColors.TextPrimary,
             focusedContentColor = StvrColors.Background,
         ),
