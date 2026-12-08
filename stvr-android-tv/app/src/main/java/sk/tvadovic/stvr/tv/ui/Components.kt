@@ -59,6 +59,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import sk.tvadovic.stvr.tv.SavedEpisode
 
 /** Okraj obsahu od ľavej hrany obrazovky (zarovnanie náhľadu a riadkov). */
 val ScreenPadding = 48.dp
@@ -363,15 +364,56 @@ fun LiveCard(
             maxLines = 1,
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 12.dp),
         )
-        if (progress != null) {
-            Box(
-                Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp)
-                    .background(Color.White.copy(alpha = 0.25f)),
-            ) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f)).background(StvrColors.Live))
-            }
-        }
+        if (progress != null) ProgressBar(progress, StvrColors.Live, Modifier.align(Alignment.BottomStart))
     }
+}
+
+/** Tenký pásik priebehu na spodnom okraji karty, [progress] 0–1. */
+@Composable
+fun ProgressBar(progress: Float, color: Color, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(4.dp).background(Color.White.copy(alpha = 0.25f))) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f)).background(color))
+    }
+}
+
+/**
+ * Karta uloženej epizódy (Pokračovať v pozeraní, Pozrieť neskôr): názov relácie,
+ * dátum vysielania a priebeh pozerania.
+ */
+@Composable
+fun EpisodeCard(
+    episode: SavedEpisode,
+    onClick: () -> Unit,
+    onFocus: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    MediaCard(
+        title = episode.showTitle.ifEmpty { episode.title },
+        subtitle = listOf(formatDate(episode.date), episode.title.takeIf { it != episode.showTitle }.orEmpty())
+            .filter { it.isNotEmpty() }.joinToString("  ·  "),
+        onClick = onClick,
+        onFocus = onFocus,
+        onLongClick = onLongClick,
+        cardModifier = modifier,
+    ) {
+        CardImage(episode.image, episode.showTitle, Modifier.fillMaxSize())
+        episode.progress?.let { ProgressBar(it, StvrColors.Primary, Modifier.align(Alignment.BottomStart)) }
+    }
+}
+
+/** Štítok na karte epizódy v Pozrieť neskôr. */
+@Composable
+fun WatchLaterBadge(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        color = Color.White,
+        fontWeight = FontWeight.Bold,
+        modifier = modifier
+            .background(StvrColors.Primary, RoundedCornerShape(4.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
 }
 
 /** Dlaždica žánru: farebný prechod a názov. */

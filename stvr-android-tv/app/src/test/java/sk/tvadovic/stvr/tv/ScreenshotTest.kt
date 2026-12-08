@@ -96,6 +96,22 @@ class ScreenshotTest {
     @Test
     fun home() = homeSnapshot("home", focus = null)
 
+    /** Domov s riadkom Pokračovať v pozeraní (prvý riadok), vybraná prvá rozpozeraná epizóda. */
+    @Test
+    fun homeContinue() = homeSnapshot("home_continue", focus = hasClickAction() to 1, withEpisodes = true)
+
+    /**
+     * Riadok Pozrieť neskôr (bez Pokračovať v pozeraní, aby bol hneď pod Naživo);
+     * vybraná epizóda bez obrázka (zástupná plocha s názvom).
+     */
+    @Test
+    fun homeWatchLater() = homeSnapshot(
+        "home_later",
+        focus = (hasClickAction() and hasText("Kapitán Kosmos", substring = true)) to 0,
+        withEpisodes = true,
+        withContinue = false,
+    )
+
     /** Domov s vybranou prvou obľúbenou reláciou (riadok pod Naživo). */
     @Test
     fun homeFavorites() = homeSnapshot(
@@ -103,7 +119,24 @@ class ScreenshotTest {
         focus = (hasClickAction() and hasText("★", substring = true)) to 1,
     )
 
-    private fun homeSnapshot(name: String, focus: Pair<SemanticsMatcher, Int>?) {
+    private fun savedEpisodes(): List<SavedEpisode> {
+        val episodes = StvrParsers.parseEpisodes(json("episodes_month.json")).first
+        return episodes.mapIndexed { i, ep ->
+            ep.toSaved(ep.name).copy(
+                showTitle = listOf("Duel", "Poirot", "Reportéri", "Kuchyňa", "Hurá do záhrady")[i % 5],
+                image = "https://x/ep$i.jpg",
+                positionMs = (i + 1) * 4 * 60_000L,
+                durationMs = 30 * 60_000L,
+            )
+        }
+    }
+
+    private fun homeSnapshot(
+        name: String,
+        focus: Pair<SemanticsMatcher, Int>?,
+        withEpisodes: Boolean = false,
+        withContinue: Boolean = withEpisodes,
+    ) {
         val onAir = StvrParsers.parseLive(json("live5f.json"))
         val offAir = StvrParsers.parseLive(json("live5f_offline.json"))
         val programs = mapOf(
@@ -119,10 +152,15 @@ class ScreenshotTest {
         val groups = StvrParsers.parseGroups(root).filter { it.shows.isNotEmpty() }
             .map { if (it.path == null) it.copy(path = byTitle[it.title]) else it }
         val favorites = groups.drop(2).map { it.shows.first() }.take(5)
+        val saved = if (withEpisodes) savedEpisodes() else emptyList()
         snap(name, focus) {
             HomeContent(
                 live, Load.Ok(groups), genres, { _, _ -> }, {}, { _, _ -> }, {}, {},
                 favorites = favorites,
+                continueWatching = if (withContinue) saved.take(5) else emptyList(),
+                watchLater = saved.drop(5).take(6).mapIndexed { i, ep ->
+                    if (i == 1) ep.copy(showTitle = "Kapitán Kosmos", image = "", positionMs = 0) else ep.copy(positionMs = 0)
+                },
             )
         }
     }
@@ -142,7 +180,11 @@ class ScreenshotTest {
     fun show() {
         val episodes = StvrParsers.parseEpisodes(json("episodes_month.json")).first
         snap("show", focus = 2) {
-            ShowContent("Duel", "", paged(episodes, hasMore = true) { it.id }, {}, {}, favorite = true)
+            ShowContent(
+                "Duel", "", paged(episodes, hasMore = true) { it.id }, {}, {}, favorite = true,
+                watchLaterIds = setOf(episodes[1].id, episodes[4].id),
+                progress = mapOf(episodes[0].id to 0.35f, episodes[2].id to 0.8f),
+            )
         }
     }
 

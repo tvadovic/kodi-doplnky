@@ -15,12 +15,15 @@ import sk.tvadovic.stvr.core.Show
 object Favorites {
     private const val KEY = "shows"
     private var prefs: SharedPreferences? = null
+    private var owner = 0 // aplikácia, pre ktorú sa načítalo (Robolectric vytvára novú pre každý test)
 
     val shows = mutableStateListOf<Show>()
 
     fun init(context: Context) {
-        if (prefs != null) return
-        val p = context.applicationContext.getSharedPreferences("favorites", Context.MODE_PRIVATE)
+        val app = context.applicationContext
+        if (prefs != null && owner == System.identityHashCode(app)) return
+        owner = System.identityHashCode(app)
+        val p = app.getSharedPreferences("favorites", Context.MODE_PRIVATE)
         prefs = p
         shows.clear()
         shows += decode(p.getString(KEY, null))

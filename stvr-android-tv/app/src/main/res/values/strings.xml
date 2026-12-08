@@ -23,6 +23,13 @@
     <string name="favorite_remove">★  V obľúbených</string>
     <string name="favorite_added">%1$s: pridané do obľúbených</string>
     <string name="favorite_removed">%1$s: odobrané z obľúbených</string>
-    <string name="favorites_hint">Dlhým stlačením OK na relácii ju pridáte do obľúbených.</string>
+    <string name="continue_watching">Pokračovať v pozeraní</string>
+    <string name="continue_removed">%1$s: odstránené z Pokračovať v pozeraní</string>
+    <string name="watch_later">Pozrieť neskôr</string>
+    <string name="watch_later_badge">NESKÔR</string>
+    <string name="watch_later_added">%1$s: pridané do Pozrieť neskôr</string>
+    <string name="watch_later_removed">%1$s: odobrané z Pozrieť neskôr</string>
+    <string name="episode_hint">Dlhým stlačením OK na epizóde ju pridáte do Pozrieť neskôr.</string>
+    <string name="remaining">Zostáva %1$d min</string>
     <string name="disclaimer">Neoficiálna aplikácia, nie je spojená so STVR.</string>
 </resources>

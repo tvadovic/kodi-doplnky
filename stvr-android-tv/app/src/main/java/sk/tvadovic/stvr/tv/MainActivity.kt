@@ -21,7 +21,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Favorites.init(this)
         setContent {
             StvrTheme {
                 val nav = rememberNavController()
@@ -38,6 +37,7 @@ class MainActivity : ComponentActivity() {
                             onShow = openShow,
                             onGenre = openGenre,
                             onSearch = { nav.navigate("search") },
+                            onEpisode = { startActivity(PlayerActivity.archive(this@MainActivity, it)) },
                         )
                     }
                     composable(
@@ -66,9 +66,7 @@ class MainActivity : ComponentActivity() {
                             showId = entry.arguments?.getString("id").orEmpty(),
                             title = entry.arguments?.getString("title").orEmpty(),
                             image = entry.arguments?.getString("image").orEmpty(),
-                            onEpisode = { episode ->
-                                startActivity(PlayerActivity.archive(this@MainActivity, episode.id, episode.name))
-                            },
+                            onEpisode = { startActivity(PlayerActivity.archive(this@MainActivity, it)) },
                         )
                     }
                     composable("search") {
