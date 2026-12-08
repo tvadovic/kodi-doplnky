@@ -10,6 +10,9 @@ ich Kodi aktualizuje samo.
 | [**Trakt.tv (Stream Cinema)**](script.streamcinema.traktfix/README.md)<br>`script.streamcinema.traktfix` | Neoficiálna oprava Trakt.tv v doplnku Stream Cinema CZ a SK: zoznamy, watchlist, história a kontextové menu na pridávanie do zoznamov |
 | [**Magrathea Repository**](repository.tvadovic/addon.xml)<br>`repository.tvadovic` | Repozitár, z ktorého sa doplnky inštalujú a aktualizujú |
 
+Okrem doplnkov je tu aj **[STVR archív pre Android TV](stvr-android-tv/README.md)**
+(`stvr-android-tv/`): samostatná aplikácia bez Kodi, zatiaľ v prvej verzii.
+
 > Doplnky nie sú oficiálne a nie sú spojené so STVR, autormi Stream Cinema ani s Trakt.tv.
 
 ## Inštalácia
@@ -48,6 +51,8 @@ Každý doplnok je priečinok s `addon.xml` v koreni repozitára. Spoločné sú
 * `dev/make_art.ps1`: vygeneruje ikony a fanart všetkých doplnkov
 * `dev/run.py`, `dev/stubs/`, `dev/gen_strings.py`: nástroje pre STVR archív
   (pozri jeho [README](plugin.video.stvr/README.md#vývoj))
+* `stvr-android-tv/`: aplikácia pre Android TV (Gradle projekt, nie doplnok Kodi; do Kodi
+  repozitára sa nebalí). Jej testy používajú tie isté `tests/fixtures/`.
 
 ### Vydanie novej verzie
 1. Zvýšte `version` (a `news`) v `addon.xml` doplnku.
