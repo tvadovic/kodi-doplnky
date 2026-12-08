@@ -31,5 +31,23 @@
     <string name="watch_later_removed">%1$s: odobrané z Pozrieť neskôr</string>
     <string name="episode_hint">Dlhým stlačením OK na epizóde ju pridáte do Pozrieť neskôr.</string>
     <string name="remaining">Zostáva %1$d min</string>
+    <string name="calendar">Kalendár</string>
+    <string name="letters">A–Z</string>
+    <string name="channels">Kanály</string>
+    <string name="kids">Pre deti</string>
+    <string name="eu">Európska tvorba</string>
+    <string name="today">Dnes</string>
+    <string name="yesterday">Včera</string>
+    <string-array name="weekdays_short">
+        <item>Po</item><item>Ut</item><item>St</item><item>Št</item><item>Pi</item><item>So</item><item>Ne</item>
+    </string-array>
+    <string-array name="weekdays_long">
+        <item>Pondelok</item><item>Utorok</item><item>Streda</item><item>Štvrtok</item>
+        <item>Piatok</item><item>Sobota</item><item>Nedeľa</item>
+    </string-array>
+    <string-array name="months">
+        <item>Január</item><item>Február</item><item>Marec</item><item>Apríl</item><item>Máj</item><item>Jún</item>
+        <item>Júl</item><item>August</item><item>September</item><item>Október</item><item>November</item><item>December</item>
+    </string-array>
     <string name="disclaimer">Neoficiálna aplikácia, nie je spojená so STVR.</string>
 </resources>

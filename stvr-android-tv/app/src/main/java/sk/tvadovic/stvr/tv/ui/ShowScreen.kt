@@ -105,7 +105,6 @@ fun ShowContent(
         )
     }
     val favoriteText = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add)
-    val laterBadge = stringResource(R.string.watch_later_badge)
     GridScreen(
         hero = hero,
         heroHeight = 150.dp,
@@ -125,34 +124,65 @@ fun ShowContent(
         },
     ) {
         items(episodes.items, key = { it.id }) { episode ->
-            MediaCard(
+            EpisodeGridCard(
+                episode,
                 title = formatDate(episode.date),
                 subtitle = episodeTitle(episode, title).takeIf { it != title }.orEmpty(),
+                fallbackImage = image,
+                placeholderTitle = title,
+                watchLater = episode.id in watchLaterIds,
+                progress = progress[episode.id],
                 onClick = { onEpisode(episode) },
                 onFocus = { focused = episode },
                 onLongClick = { onToggleWatchLater(episode) },
-                width = Dp.Unspecified,
-                cardModifier = if (episode == episodes.items.first()) Modifier.focusRequester(first) else Modifier,
-            ) {
-                CardImage(episode.image.ifEmpty { image }, title, Modifier.fillMaxSize())
-                if (episode.hd || episode.cc) {
-                    Row(
-                        Modifier.align(Alignment.TopEnd).padding(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        if (episode.cc) Tag("CC")
-                        if (episode.hd) Tag(hdLabel)
-                    }
-                }
-                if (episode.id in watchLaterIds) {
-                    WatchLaterBadge(laterBadge, Modifier.align(Alignment.TopStart).padding(8.dp))
-                }
-                progress[episode.id]?.let {
-                    ProgressBar(it, StvrColors.Primary, Modifier.align(Alignment.BottomStart))
-                }
-            }
+                modifier = if (episode == episodes.items.first()) Modifier.focusRequester(first) else Modifier,
+            )
         }
         pagingFooter(episodes, onMore, moreText = R.string.older)
+    }
+}
+
+/**
+ * Karta epizódy v mriežke (relácia, kalendár): obrázok so štítkami CC/HD a NESKÔR,
+ * priebeh pozerania a text pod kartou.
+ */
+@Composable
+fun EpisodeGridCard(
+    episode: Episode,
+    title: String,
+    subtitle: String,
+    fallbackImage: String,
+    placeholderTitle: String,
+    watchLater: Boolean,
+    progress: Float?,
+    onClick: () -> Unit,
+    onFocus: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    MediaCard(
+        title = title,
+        subtitle = subtitle,
+        onClick = onClick,
+        onFocus = onFocus,
+        onLongClick = onLongClick,
+        width = Dp.Unspecified,
+        cardModifier = modifier,
+    ) {
+        CardImage(episode.image.ifEmpty { fallbackImage }, placeholderTitle, Modifier.fillMaxSize())
+        if (episode.hd || episode.cc) {
+            Row(
+                Modifier.align(Alignment.TopEnd).padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (episode.cc) Tag("CC")
+                if (episode.hd) Tag("HD")
+            }
+        }
+        if (watchLater) {
+            WatchLaterBadge(stringResource(R.string.watch_later_badge), Modifier.align(Alignment.TopStart).padding(8.dp))
+        }
+        progress?.let { ProgressBar(it, StvrColors.Primary, Modifier.align(Alignment.BottomStart)) }
     }
 }
 

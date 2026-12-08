@@ -11,6 +11,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import sk.tvadovic.stvr.core.Show
 import sk.tvadovic.stvr.tv.player.PlayerActivity
+import androidx.compose.ui.res.stringResource
+import sk.tvadovic.stvr.tv.ui.Browse
+import sk.tvadovic.stvr.tv.ui.BrowseScreen
+import sk.tvadovic.stvr.tv.ui.CalendarScreen
 import sk.tvadovic.stvr.tv.ui.GenreScreen
 import sk.tvadovic.stvr.tv.ui.HomeScreen
 import sk.tvadovic.stvr.tv.ui.SearchScreen
@@ -30,6 +34,12 @@ class MainActivity : ComponentActivity() {
                 val openGenre = { path: String, title: String ->
                     nav.navigate("genre?path=${Uri.encode(path)}&title=${Uri.encode(title)}")
                 }
+                val openFilteredGenre = { path: String, title: String, filter: String ->
+                    nav.navigate(
+                        "genre?path=${Uri.encode(path)}&title=${Uri.encode(title)}&filter=${Uri.encode(filter)}",
+                    )
+                }
+                val play = { episode: SavedEpisode -> startActivity(PlayerActivity.archive(this@MainActivity, episode)) }
                 NavHost(navController = nav, startDestination = "home") {
                     composable("home") {
                         HomeScreen(
@@ -37,14 +47,17 @@ class MainActivity : ComponentActivity() {
                             onShow = openShow,
                             onGenre = openGenre,
                             onSearch = { nav.navigate("search") },
-                            onEpisode = { startActivity(PlayerActivity.archive(this@MainActivity, it)) },
+                            onEpisode = play,
+                            onCalendar = { nav.navigate("calendar") },
+                            onBrowse = { nav.navigate("browse/${it.name}") },
                         )
                     }
                     composable(
-                        "genre?path={path}&title={title}",
+                        "genre?path={path}&title={title}&filter={filter}",
                         arguments = listOf(
                             navArgument("path") { type = NavType.StringType; defaultValue = "" },
                             navArgument("title") { type = NavType.StringType; defaultValue = "" },
+                            navArgument("filter") { type = NavType.StringType; defaultValue = "" },
                         ),
                     ) { entry ->
                         GenreScreen(
@@ -52,7 +65,23 @@ class MainActivity : ComponentActivity() {
                             title = entry.arguments?.getString("title").orEmpty(),
                             onGenre = openGenre,
                             onShow = openShow,
+                            filter = entry.arguments?.getString("filter").orEmpty(),
                         )
+                    }
+                    composable("calendar") {
+                        CalendarScreen(onEpisode = play)
+                    }
+                    composable("browse/{kind}", arguments = listOf(navArgument("kind") { type = NavType.StringType })) { entry ->
+                        val browse = Browse.entries.firstOrNull { it.name == entry.arguments?.getString("kind") } ?: Browse.LETTERS
+                        val title = stringResource(
+                            when (browse) {
+                                Browse.LETTERS -> R.string.letters
+                                Browse.CHANNELS -> R.string.channels
+                                Browse.KIDS -> R.string.kids
+                                Browse.EU -> R.string.eu
+                            },
+                        )
+                        BrowseScreen(browse, title, onShow = openShow, onGenre = openFilteredGenre)
                     }
                     composable(
                         "show/{id}?title={title}&image={image}",
@@ -66,7 +95,7 @@ class MainActivity : ComponentActivity() {
                             showId = entry.arguments?.getString("id").orEmpty(),
                             title = entry.arguments?.getString("title").orEmpty(),
                             image = entry.arguments?.getString("image").orEmpty(),
-                            onEpisode = { startActivity(PlayerActivity.archive(this@MainActivity, it)) },
+                            onEpisode = play,
                         )
                     }
                     composable("search") {

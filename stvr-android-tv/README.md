@@ -1,9 +1,8 @@
-# STVR archív pre Android TV (neoficiálny) – kostra aplikácie
+# STVR archív pre Android TV (neoficiálny)
 
 Samostatná aplikácia pre Android TV / Google TV, ktorá robí to isté ako doplnok
-[`plugin.video.stvr`](../plugin.video.stvr/README.md), ale bez Kodi.
-Je to **prvá verzia (kostra)**: prehliadanie a prehrávanie funguje, pohodlné funkcie z doplnku
-ešte chýbajú (pozri [Čo chýba](#čo-chýba)).
+[`plugin.video.stvr`](../plugin.video.stvr/README.md), ale bez Kodi. Vie takmer všetko
+čo doplnok, niekoľko drobností ešte chýba (pozri [Čo chýba](#čo-chýba)).
 
 > Aplikácia nie je oficiálna a nie je nijako spojená so STVR. Používa rovnaké verejné
 > rozhranie ako web stvr.sk. Obsah je dostupný len zo Slovenska a aplikácia geoblokáciu
@@ -19,6 +18,11 @@ Vzhľad v štýle domovskej obrazovky Google TV: hore veľký náhľad práve vy
 * **Naživo**: 7 kanálov s práve vysielaným programom a jeho priebehom. Prehráva sa master do 1080p
   (`stvN.smil`), ak na serveri nefunguje, tak master z webu (do 480p). Rovnako ako v doplnku.
 * **Žánre** a podžánre, relácie v mriežke so stránkovaním (*Ďalšie…*)
+* **Kalendár**: dni mesiaca s vysielaním v archíve (Dnes, Včera, Po 7. 12. …, na konci staršie
+  mesiace) a všetky epizódy vybraného dňa podľa času vysielania
+* **A–Z, Kanály** (Jednotka, Dvojka, :24, Šport), **Pre deti** a **Európska tvorba**: relácie
+  po žánroch ako na webe, *Zobraziť všetko* otvorí celý žáner s rovnakým filtrom.
+  Všetko je hore na domove vedľa *Hľadať*.
 * **Relácia**: epizódy (najnovšie hore) v mriežke, pri vybranej epizóde dátum, popis, HD, titulky
   a dátum „dostupné do“
 * **Hľadať** relácie s archívom
@@ -38,12 +42,10 @@ Vzhľad v štýle domovskej obrazovky Google TV: hore veľký náhľad práve vy
 
 ## Čo chýba
 
-Funkcie doplnku, ktoré ešte nie sú v aplikácii. Rozhranie pre všetky je už v module `core`:
+Funkcie doplnku, ktoré ešte nie sú v aplikácii:
 
 | Funkcia | V `core` |
 |---|---|
-| A–Z, Kanály, Pre deti, Európska tvorba | `StvrClient.filteredGroups()`, `shows(path, filters)` |
-| Kalendár | `StvrClient.calendar()`, `dayEpisodes()` |
 | Dĺžka epizód v zozname | `StvrClient.duration()` |
 | História hľadania | (ukladanie ako `Favorites.kt`) |
 | Nastavenia (max. kvalita, titulky) | `StvrParsers.pickVariant()` alebo `TrackSelectionParameters` |
@@ -61,7 +63,7 @@ stvr-android-tv/
     ├── Favorites.kt, SavedEpisode.kt  obľúbené, Pozrieť neskôr, Pokračovať v pozeraní
     ├── Library.kt, WatchNext.kt  zmeny zoznamov a riadok na domovskej obrazovke TV
     ├── ui/Theme.kt, Components.kt  farby, karty, náhľad, pozadie
-    ├── ui/*Screen.kt            obrazovky Domov, Žáner, Relácia, Hľadať
+    ├── ui/*Screen.kt            obrazovky Domov, Žáner, Relácia, Hľadať, Kalendár, Výber (A–Z…)
     ├── player/PlayerActivity.kt prehrávač
     └── src/test/…/ScreenshotTest.kt  snímky obrazoviek
 ```

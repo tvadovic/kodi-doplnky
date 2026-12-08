@@ -37,14 +37,15 @@ import sk.tvadovic.stvr.tv.Favorites
 import sk.tvadovic.stvr.tv.R
 import sk.tvadovic.stvr.tv.Stvr
 
-class GenreViewModel(private val path: String) : ViewModel() {
-    val shows = PagedList<Show>({ it.id }) { page -> Stvr.client.shows(path, page = page) }
+/** Relácie žánru; [filters] (písmeno, kanál, pre deti…) zúžia zoznam, potom sa podžánre neukazujú. */
+class GenreViewModel(private val path: String, filters: Map<String, String> = emptyMap()) : ViewModel() {
+    val shows = PagedList<Show>({ it.id }) { page -> Stvr.client.shows(path, filters, page = page) }
     var subgenres by mutableStateOf<List<SectionLink>>(emptyList())
         private set
 
     init {
         shows.loadNext(this)
-        viewModelScope.launch(Dispatchers.IO) {
+        if (filters.isEmpty()) viewModelScope.launch(Dispatchers.IO) {
             subgenres = runCatching { Stvr.client.section(path).children }.getOrDefault(emptyList())
         }
     }
@@ -56,7 +57,8 @@ fun GenreScreen(
     title: String,
     onGenre: (path: String, title: String) -> Unit,
     onShow: (Show) -> Unit,
-    vm: GenreViewModel = viewModel(key = "genre:$path") { GenreViewModel(path) },
+    filter: String = "",
+    vm: GenreViewModel = viewModel(key = "genre:$path?$filter") { GenreViewModel(path, parseFilter(filter)) },
 ) {
     GenreContent(
         title, vm.subgenres, vm.shows, onGenre, onShow, onMore = { vm.shows.loadNext(vm) },
@@ -94,7 +96,7 @@ fun GenreContent(
                     contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    items(subgenres, key = { it.path }) { sub -> Chip(sub.title) { onGenre(sub.path, sub.title) } }
+                    items(subgenres, key = { it.path }) { sub -> Chip(sub.title, onClick = { onGenre(sub.path, sub.title) }) }
                 }
             }
         },
@@ -182,3 +184,10 @@ fun LazyGridScope.pagingFooter(list: PagedList<*>, onMore: () -> Unit, moreText:
         }
     }
 }
+
+/** Filter v navigácii: `l=a` → mapa {l: a}; prázdny reťazec → bez filtra. */
+fun parseFilter(filter: String): Map<String, String> =
+    filter.split("&").mapNotNull { part ->
+        val (k, v) = part.split("=", limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
+        if (k.isEmpty() || v.isEmpty()) null else k to v
+    }.toMap()

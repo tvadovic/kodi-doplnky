@@ -11,7 +11,8 @@ ich Kodi aktualizuje samo.
 | [**Magrathea Repository**](repository.tvadovic/addon.xml)<br>`repository.tvadovic` | Repozitár, z ktorého sa doplnky inštalujú a aktualizujú |
 
 Okrem doplnkov je tu aj **[STVR archív pre Android TV](stvr-android-tv/README.md)**
-(`stvr-android-tv/`): samostatná aplikácia bez Kodi, zatiaľ v prvej verzii.
+(`stvr-android-tv/`): samostatná aplikácia bez Kodi. APK na priame stiahnutie (napr. aplikáciou
+Downloader): https://tvadovic.github.io/kodi-doplnky/stvr.apk
 
 > Doplnky nie sú oficiálne a nie sú spojené so STVR, autormi Stream Cinema ani s Trakt.tv.
 

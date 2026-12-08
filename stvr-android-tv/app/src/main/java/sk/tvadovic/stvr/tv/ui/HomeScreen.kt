@@ -1,5 +1,6 @@
 package sk.tvadovic.stvr.tv.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -86,6 +87,8 @@ fun HomeScreen(
     onGenre: (path: String, title: String) -> Unit,
     onSearch: () -> Unit,
     onEpisode: (SavedEpisode) -> Unit,
+    onCalendar: () -> Unit,
+    onBrowse: (Browse) -> Unit,
     vm: HomeViewModel = viewModel(),
 ) {
     HomeContent(
@@ -104,6 +107,8 @@ fun HomeScreen(
         onEpisode = onEpisode,
         onRemoveContinue = rememberContinueRemove(),
         onToggleWatchLater = rememberWatchLaterToggle(),
+        onCalendar = onCalendar,
+        onBrowse = onBrowse,
     )
 }
 
@@ -128,6 +133,8 @@ fun HomeContent(
     onEpisode: (SavedEpisode) -> Unit = {},
     onRemoveContinue: (SavedEpisode) -> Unit = {},
     onToggleWatchLater: (SavedEpisode) -> Unit = {},
+    onCalendar: () -> Unit = {},
+    onBrowse: (Browse) -> Unit = {},
 ) {
     val favoriteIds = favorites.mapTo(HashSet()) { it.id }
     val favoritesLabel = stringResource(R.string.favorites)
@@ -161,7 +168,7 @@ fun HomeContent(
     Box(Modifier.fillMaxSize()) {
         Backdrop(hero.image)
         Column(Modifier.fillMaxSize()) {
-            TopBar(onSearch)
+            TopBar(onSearch, onCalendar, onBrowse)
             HeroText(hero)
             PivotScrolling(pivot = 52.dp) { LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -273,7 +280,7 @@ fun HomeContent(
 }
 
 @Composable
-private fun TopBar(onSearch: () -> Unit) {
+private fun TopBar(onSearch: () -> Unit, onCalendar: () -> Unit, onBrowse: (Browse) -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = ScreenPadding, end = ScreenPadding, top = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -284,7 +291,14 @@ private fun TopBar(onSearch: () -> Unit) {
             color = StvrColors.TextPrimary,
         )
         Spacer(Modifier.weight(1f))
-        Chip("⌕  " + stringResource(R.string.search), onSearch)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Chip(stringResource(R.string.calendar), onCalendar)
+            Chip(stringResource(R.string.letters), { onBrowse(Browse.LETTERS) })
+            Chip(stringResource(R.string.channels), { onBrowse(Browse.CHANNELS) })
+            Chip(stringResource(R.string.kids), { onBrowse(Browse.KIDS) })
+            Chip(stringResource(R.string.eu), { onBrowse(Browse.EU) })
+            Chip(stringResource(R.string.search), onSearch)
+        }
     }
 }
 
