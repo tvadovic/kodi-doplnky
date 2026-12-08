@@ -35,6 +35,7 @@ import sk.tvadovic.stvr.core.Show
 import sk.tvadovic.stvr.core.ShowGroup
 import sk.tvadovic.stvr.core.Stream
 import sk.tvadovic.stvr.core.StvrClient
+import sk.tvadovic.stvr.tv.Favorites
 import sk.tvadovic.stvr.tv.R
 import sk.tvadovic.stvr.tv.Stvr
 import java.util.Calendar
@@ -92,6 +93,8 @@ fun HomeScreen(
         onGenre = onGenre,
         onSearch = onSearch,
         onRetry = vm::refresh,
+        favorites = Favorites.shows,
+        onToggleFavorite = rememberFavoriteToggle(),
     )
 }
 
@@ -106,7 +109,11 @@ fun HomeContent(
     onGenre: (path: String, title: String) -> Unit,
     onSearch: () -> Unit,
     onRetry: () -> Unit,
+    favorites: List<Show> = emptyList(),
+    onToggleFavorite: (Show) -> Unit = {},
 ) {
+    val favoriteIds = favorites.mapTo(HashSet()) { it.id }
+    val favoritesLabel = stringResource(R.string.favorites)
     val liveLabel = stringResource(R.string.live)
     val offAir = stringResource(R.string.off_air)
     val genreLabel = stringResource(R.string.genre)
@@ -123,9 +130,9 @@ fun HomeContent(
         Column(Modifier.fillMaxSize()) {
             TopBar(onSearch)
             HeroText(hero)
-            LazyColumn(
+            PivotScrolling(pivot = 52.dp) { LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 400.dp),
             ) {
                 cardRow("live", liveLabel) {
                     items(live, key = { it.channel }) { ch ->
@@ -143,6 +150,22 @@ fun HomeContent(
                         )
                     }
                 }
+                if (favorites.isNotEmpty()) {
+                    cardRow("favorites", favoritesLabel) {
+                        items(favorites, key = { it.id }) { show ->
+                            ShowCard(
+                                title = show.title,
+                                image = show.image,
+                                onClick = { onShow(show) },
+                                onLongClick = { onToggleFavorite(show) },
+                                favorite = true,
+                                onFocus = {
+                                    focusedHero = HeroInfo(favoritesLabel, show.title, plot = show.plot, image = show.image)
+                                },
+                            )
+                        }
+                    }
+                }
                 when (groups) {
                     Load.Loading -> item { LoadingText() }
                     is Load.Error -> item { ErrorBox(groups.error, onRetry) }
@@ -153,6 +176,8 @@ fun HomeContent(
                                     title = show.title,
                                     image = show.image,
                                     onClick = { onShow(show) },
+                                    onLongClick = { onToggleFavorite(show) },
+                                    favorite = show.id in favoriteIds,
                                     onFocus = {
                                         focusedHero = HeroInfo(group.title, show.title, plot = show.plot, image = show.image)
                                     },
@@ -180,7 +205,7 @@ fun HomeContent(
                         }
                     }
                 }
-            }
+            } }
         }
     }
 }

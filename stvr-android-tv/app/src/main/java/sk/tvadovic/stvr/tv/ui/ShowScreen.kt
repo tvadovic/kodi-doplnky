@@ -24,6 +24,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import sk.tvadovic.stvr.core.Episode
+import sk.tvadovic.stvr.core.Show
+import sk.tvadovic.stvr.tv.Favorites
 import sk.tvadovic.stvr.tv.R
 import sk.tvadovic.stvr.tv.Stvr
 
@@ -43,7 +45,15 @@ fun ShowScreen(
     onEpisode: (Episode) -> Unit,
     vm: ShowViewModel = viewModel(key = "show:$showId") { ShowViewModel(showId) },
 ) {
-    ShowContent(title, image, vm.episodes, onEpisode, onMore = { vm.episodes.loadNext(vm) })
+    val toggle = rememberFavoriteToggle()
+    ShowContent(
+        title, image, vm.episodes, onEpisode, onMore = { vm.episodes.loadNext(vm) },
+        favorite = showId in Favorites,
+        onToggleFavorite = {
+            val first = vm.episodes.items.firstOrNull()
+            toggle(Show(showId, first?.id.orEmpty(), title, image.ifEmpty { first?.image.orEmpty() }))
+        },
+    )
 }
 
 /** Relácia: náhľad vybranej epizódy (dátum, popis, dostupnosť) a mriežka epizód. */
@@ -54,6 +64,8 @@ fun ShowContent(
     episodes: PagedList<Episode>,
     onEpisode: (Episode) -> Unit,
     onMore: () -> Unit,
+    favorite: Boolean = false,
+    onToggleFavorite: () -> Unit = {},
 ) {
     var focused by remember { mutableStateOf<Episode?>(null) }
     val first = rememberInitialFocus(episodes.items.isNotEmpty())
@@ -77,7 +89,25 @@ fun ShowContent(
             image = ep.image.ifEmpty { image },
         )
     }
-    GridScreen(hero = hero, heroHeight = 168.dp) {
+    val favoriteText = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add)
+    GridScreen(
+        hero = hero,
+        heroHeight = 150.dp,
+        header = {
+            Row(
+                Modifier.padding(start = ScreenPadding, top = 2.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Chip(favoriteText, onToggleFavorite)
+                Text(
+                    stringResource(R.string.favorites_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = StvrColors.TextMuted,
+                )
+            }
+        },
+    ) {
         items(episodes.items, key = { it.id }) { episode ->
             MediaCard(
                 title = formatDate(episode.date),

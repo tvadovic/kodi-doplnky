@@ -33,6 +33,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import sk.tvadovic.stvr.core.Page
 import sk.tvadovic.stvr.core.Show
+import sk.tvadovic.stvr.tv.Favorites
 import sk.tvadovic.stvr.tv.R
 import sk.tvadovic.stvr.tv.Stvr
 
@@ -64,6 +65,8 @@ fun SearchScreen(onShow: (Show) -> Unit, vm: SearchViewModel = viewModel()) {
         results = vm.results,
         onShow = onShow,
         onMore = { vm.results?.loadNext(vm) },
+        favoriteIds = Favorites.shows.mapTo(HashSet()) { it.id },
+        onToggleFavorite = rememberFavoriteToggle(),
     )
 }
 
@@ -76,6 +79,8 @@ fun SearchContent(
     results: PagedList<Show>?,
     onShow: (Show) -> Unit,
     onMore: () -> Unit,
+    favoriteIds: Set<String> = emptySet(),
+    onToggleFavorite: (Show) -> Unit = {},
 ) {
     var focused by remember(results) { mutableStateOf<Show?>(null) }
     val show = focused
@@ -125,7 +130,12 @@ fun SearchContent(
             }
         },
     ) {
-        if (results != null) showItems(results, onShow, onFocus = { focused = it }, onMore = onMore)
+        if (results != null) {
+            showItems(
+                results, onShow, onFocus = { focused = it }, onMore = onMore,
+                isFavorite = { it in favoriteIds }, onLongClick = onToggleFavorite,
+            )
+        }
     }
     LaunchedEffect(Unit) { if (results == null) runCatching { field.requestFocus() } }
 }

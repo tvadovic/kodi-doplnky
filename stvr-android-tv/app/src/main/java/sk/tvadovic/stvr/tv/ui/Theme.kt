@@ -16,6 +16,7 @@ object StvrColors {
     val SurfaceVariant = Color(0xFF242936)
     val Primary = Color(0xFF4C8DFF)
     val Live = Color(0xFFE53935)
+    val Favorite = Color(0xFFFFC94D)
     val TextPrimary = Color(0xFFF2F4F8)
     val TextSecondary = Color(0xFFAAB2C0)
     val TextMuted = Color(0xFF7A8394)

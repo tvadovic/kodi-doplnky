@@ -22,6 +22,9 @@ Vzhľad v štýle domovskej obrazovky Google TV: hore veľký náhľad práve vy
 * **Relácia**: epizódy (najnovšie hore) v mriežke, pri vybranej epizóde dátum, popis, HD, titulky
   a dátum „dostupné do“
 * **Hľadať** relácie s archívom
+* **Obľúbené relácie**: tlačidlo *Pridať do obľúbených* na obrazovke relácie alebo dlhé stlačenie OK
+  na ktorejkoľvek karte relácie. Obľúbené sú na domove hneď pod *Naživo* a označené hviezdičkou,
+  ukladajú sa v televízore.
 * **Prehrávač** Media3/ExoPlayer: HLS s adaptívnou kvalitou, slovenské titulky (WebVTT, zapínajú sa
   tlačidlom CC), pamätá si pozíciu rozpozeranej epizódy
 
@@ -34,7 +37,7 @@ Funkcie doplnku, ktoré ešte nie sú v aplikácii. Rozhranie pre všetky je už
 | A–Z, Kanály, Pre deti, Európska tvorba | `StvrClient.filteredGroups()`, `shows(path, filters)` |
 | Kalendár | `StvrClient.calendar()`, `dayEpisodes()` |
 | Dĺžka epizód v zozname | `StvrClient.duration()` |
-| Pozrieť neskôr, história hľadania | (ukladanie v aplikácii, napr. DataStore) |
+| Pozrieť neskôr pre jednotlivé epizódy, história hľadania | (ukladanie ako `Favorites.kt`) |
 | Nastavenia (max. kvalita, titulky) | `StvrParsers.pickVariant()` alebo `TrackSelectionParameters` |
 | „Pokračovať v pozeraní“ na domovskej obrazovke Android TV | (Watch Next API) |
 

@@ -33,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import sk.tvadovic.stvr.core.SectionLink
 import sk.tvadovic.stvr.core.Show
+import sk.tvadovic.stvr.tv.Favorites
 import sk.tvadovic.stvr.tv.R
 import sk.tvadovic.stvr.tv.Stvr
 
@@ -57,7 +58,11 @@ fun GenreScreen(
     onShow: (Show) -> Unit,
     vm: GenreViewModel = viewModel(key = "genre:$path") { GenreViewModel(path) },
 ) {
-    GenreContent(title, vm.subgenres, vm.shows, onGenre, onShow, onMore = { vm.shows.loadNext(vm) })
+    GenreContent(
+        title, vm.subgenres, vm.shows, onGenre, onShow, onMore = { vm.shows.loadNext(vm) },
+        favoriteIds = Favorites.shows.mapTo(HashSet()) { it.id },
+        onToggleFavorite = rememberFavoriteToggle(),
+    )
 }
 
 /** Žáner: náhľad vybranej relácie, podžánre a mriežka relácií. */
@@ -69,6 +74,8 @@ fun GenreContent(
     onGenre: (path: String, title: String) -> Unit,
     onShow: (Show) -> Unit,
     onMore: () -> Unit,
+    favoriteIds: Set<String> = emptySet(),
+    onToggleFavorite: (Show) -> Unit = {},
 ) {
     val genreLabel = stringResource(R.string.genre)
     var focused by remember { mutableStateOf<Show?>(null) }
@@ -92,7 +99,10 @@ fun GenreContent(
             }
         },
     ) {
-        showItems(shows, onShow, onFocus = { focused = it }, onMore = onMore, firstItem = first)
+        showItems(
+            shows, onShow, onFocus = { focused = it }, onMore = onMore, firstItem = first,
+            isFavorite = { it in favoriteIds }, onLongClick = onToggleFavorite,
+        )
     }
 }
 
@@ -113,14 +123,16 @@ fun GridScreen(
             HeroText(hero, height = heroHeight, titleLines = 1, plotLines = if (heroHeight < 150.dp) 2 else 3)
             Box(Modifier.height(8.dp))
             header()
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, top = 12.dp, bottom = 48.dp),
-                horizontalArrangement = Arrangement.spacedBy(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                content = content,
-            )
+            PivotScrolling(pivot = 12.dp) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, top = 12.dp, bottom = 300.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    content = content,
+                )
+            }
         }
     }
 }
@@ -132,6 +144,8 @@ fun LazyGridScope.showItems(
     onFocus: (Show) -> Unit,
     onMore: () -> Unit,
     firstItem: FocusRequester? = null,
+    isFavorite: (String) -> Boolean = { false },
+    onLongClick: (Show) -> Unit = {},
 ) {
     items(list.items, key = { it.id }) { show ->
         ShowCard(
@@ -139,6 +153,8 @@ fun LazyGridScope.showItems(
             image = show.image,
             onClick = { onShow(show) },
             onFocus = { onFocus(show) },
+            onLongClick = { onLongClick(show) },
+            favorite = isFavorite(show.id),
             width = Dp.Unspecified,
             modifier = if (show == list.items.first() && firstItem != null) {
                 Modifier.focusRequester(firstItem)

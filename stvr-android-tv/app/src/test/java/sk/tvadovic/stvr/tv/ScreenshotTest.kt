@@ -6,7 +6,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.BrushPainter
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.requestFocus
@@ -62,14 +64,24 @@ class ScreenshotTest {
     }
 
     /** Vykreslí obrazovku, vyberie [focus]-tú klikateľnú položku (ako ovládač) a uloží PNG. */
-    private fun snap(name: String, focus: Int? = null, content: @Composable () -> Unit) {
+    private fun snap(
+        name: String,
+        focus: Int? = null,
+        content: @Composable () -> Unit,
+    ) = snap(name, focus?.let { hasClickAction() to it }, content)
+
+    private fun snap(
+        name: String,
+        focus: Pair<SemanticsMatcher, Int>?,
+        content: @Composable () -> Unit,
+    ) {
         compose.setContent {
             CompositionLocalProvider(LocalFakeImages provides ::fakeImage) {
                 StvrTheme(content)
             }
         }
         compose.waitForIdle()
-        if (focus != null) compose.onAllNodes(hasClickAction())[focus].requestFocus()
+        if (focus != null) compose.onAllNodes(focus.first)[focus.second].requestFocus()
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
@@ -82,7 +94,16 @@ class ScreenshotTest {
         }
 
     @Test
-    fun home() {
+    fun home() = homeSnapshot("home", focus = null)
+
+    /** Domov s vybranou prvou obľúbenou reláciou (riadok pod Naživo). */
+    @Test
+    fun homeFavorites() = homeSnapshot(
+        "home_favorites",
+        focus = (hasClickAction() and hasText("★", substring = true)) to 1,
+    )
+
+    private fun homeSnapshot(name: String, focus: Pair<SemanticsMatcher, Int>?) {
         val onAir = StvrParsers.parseLive(json("live5f.json"))
         val offAir = StvrParsers.parseLive(json("live5f_offline.json"))
         val programs = mapOf(
@@ -97,8 +118,12 @@ class ScreenshotTest {
         val byTitle = genres.associate { it.title to it.path }
         val groups = StvrParsers.parseGroups(root).filter { it.shows.isNotEmpty() }
             .map { if (it.path == null) it.copy(path = byTitle[it.title]) else it }
-        snap("home") {
-            HomeContent(live, Load.Ok(groups), genres, { _, _ -> }, {}, { _, _ -> }, {}, {})
+        val favorites = groups.drop(2).map { it.shows.first() }.take(5)
+        snap(name, focus) {
+            HomeContent(
+                live, Load.Ok(groups), genres, { _, _ -> }, {}, { _, _ -> }, {}, {},
+                favorites = favorites,
+            )
         }
     }
 
@@ -107,13 +132,18 @@ class ScreenshotTest {
         val page = fixture("genre_zabava.html")
         val shows = paged(StvrParsers.parseShowItems(page), hasMore = true) { it.id }
         val subgenres = StvrParsers.parseSection(page, "zabava").children
-        snap("genre", focus = 10) { GenreContent("Zábava", subgenres, shows, { _, _ -> }, {}, {}) }
+        val favoriteIds = shows.items.filterIndexed { i, _ -> i % 3 == 1 }.mapTo(HashSet()) { it.id }
+        snap("genre", focus = 10) {
+            GenreContent("Zábava", subgenres, shows, { _, _ -> }, {}, {}, favoriteIds = favoriteIds)
+        }
     }
 
     @Test
     fun show() {
         val episodes = StvrParsers.parseEpisodes(json("episodes_month.json")).first
-        snap("show", focus = 1) { ShowContent("Duel", "", paged(episodes, hasMore = true) { it.id }, {}, {}) }
+        snap("show", focus = 2) {
+            ShowContent("Duel", "", paged(episodes, hasMore = true) { it.id }, {}, {}, favorite = true)
+        }
     }
 
     @Test

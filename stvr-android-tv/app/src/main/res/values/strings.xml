@@ -18,5 +18,11 @@
     <string name="show_all">Zobraziť všetko</string>
     <string name="older">Staršie epizódy</string>
     <string name="subtitles">Titulky</string>
+    <string name="favorites">Obľúbené</string>
+    <string name="favorite_add">☆  Pridať do obľúbených</string>
+    <string name="favorite_remove">★  V obľúbených</string>
+    <string name="favorite_added">%1$s: pridané do obľúbených</string>
+    <string name="favorite_removed">%1$s: odobrané z obľúbených</string>
+    <string name="favorites_hint">Dlhým stlačením OK na relácii ju pridáte do obľúbených.</string>
     <string name="disclaimer">Neoficiálna aplikácia, nie je spojená so STVR.</string>
 </resources>

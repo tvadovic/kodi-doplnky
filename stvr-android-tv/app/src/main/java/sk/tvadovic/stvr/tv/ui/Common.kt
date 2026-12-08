@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -23,6 +26,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sk.tvadovic.stvr.core.Page
+import sk.tvadovic.stvr.core.Show
+import sk.tvadovic.stvr.tv.Favorites
 import sk.tvadovic.stvr.tv.R
 import sk.tvadovic.stvr.tv.Stvr
 
@@ -60,6 +65,20 @@ class PagedList<T>(private val key: (T) -> String, private val loadPage: (page: 
             } finally {
                 loading.value = false
             }
+        }
+    }
+}
+
+/** Pridá alebo odoberie reláciu z obľúbených a ukáže krátku správu. */
+@Composable
+fun rememberFavoriteToggle(): (Show) -> Unit {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    return remember(context, resources) {
+        { show: Show ->
+            val added = Favorites.toggle(show)
+            val text = resources.getString(if (added) R.string.favorite_added else R.string.favorite_removed, show.title)
+            Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
         }
     }
 }
